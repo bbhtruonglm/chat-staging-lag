@@ -96,6 +96,19 @@ const source: Language = {
   'Giới tính': 'Giới tính',
   'Không xác định': 'Không xác định',
   name: 'Tiếng Việt',
+
+  'Thông báo gói VIP': 'Thông báo gói VIP',
+  'Một số tổ chức của bạn sắp hoặc đã hết hạn gói':
+    'Một số tổ chức của bạn sắp hoặc đã hết hạn gói',
+  'Đã hết hạn:': 'Đã hết hạn:',
+  'hết hạn': 'hết hạn',
+  'Sắp hết hạn:': 'Sắp hết hạn:',
+  còn: 'còn',
+  ngày: 'ngày',
+  'Bỏ qua': 'Bỏ qua',
+  'Gia hạn ngay': 'Gia hạn ngay',
+  '...và còn': '...và còn',
+  'tổ chức khác': 'tổ chức khác',
   v1: {
     common: {
       zalo: 'Zalo',

@@ -47,6 +47,8 @@
       <!-- <template v-if="orgStore.is_selected_all_org"> -->
       <AllOrg />
       <GroupPageAction />
+      <VipExpireToast />
+
       <!-- </template> -->
       <!-- <template v-else>
         <EmptyPage
@@ -115,63 +117,6 @@
         </div>
       </template> -->
       <!-- <template> -->
-      <Transition name="fade">
-        <div
-          v-if="show_modal"
-          class="fixed inset-0 bg-black/50 flex items-center justify-center z-50"
-        >
-          <div
-            class="bg-white rounded-2xl shadow-lg w-[420px] max-h-96 h-fit p-6"
-          >
-            <h2 class="text-lg font-semibold mb-4 text-center">
-              Thông báo gói VIP
-            </h2>
-
-            <div
-              v-if="expired_orgs.length > 0"
-              class="mb-4"
-            >
-              <p class="text-red-600 font-medium mb-2">Đã hết hạn:</p>
-              <ul class="text-sm pl-4 list-disc">
-                <li
-                  v-for="org in expired_orgs"
-                  :key="org.id"
-                >
-                  {{ org.name }} (hết hạn {{ org.endDate }})
-                </li>
-              </ul>
-            </div>
-
-            <div v-if="expiring_orgs.length > 0">
-              <p class="text-yellow-600 font-medium mb-2">Sắp hết hạn:</p>
-              <ul class="text-sm pl-4 list-disc">
-                <li
-                  v-for="org in expiring_orgs"
-                  :key="org.id"
-                >
-                  {{ org.name }} (còn {{ org.daysLeft }} ngày, hết hạn
-                  {{ org.endDate }})
-                </li>
-              </ul>
-            </div>
-
-            <div class="mt-6 flex justify-end gap-2">
-              <button
-                @click="closeModal"
-                class="px-3 py-2 text-sm bg-gray-200 rounded-lg hover:bg-gray-300"
-              >
-                Bỏ qua
-              </button>
-              <button
-                class="px-3 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-              >
-                Gia hạn ngay
-              </button>
-            </div>
-          </div>
-        </div>
-      </Transition>
-      <!-- </template> -->
     </template>
   </DashboardLayout>
 </template>
@@ -195,6 +140,7 @@ import { container } from 'tsyringe'
 import { computed, inject, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
+import VipExpireToast from './VipExpireToast.vue'
 
 import AlertAccountLimitReached from '@/components/AlertModal/AlertAccountLimitReached.vue'
 import HotAlert from '@/components/HotAlert.vue'
@@ -235,113 +181,9 @@ const { toggleModalConnectPage, getALlOrgAndPage } = usePageManager()
 /**hàm load lại thông tin chatbot user từ component cha */
 const getMeChatbotUser = inject(KEY_GET_CHATBOT_USER_FUNCT)
 
-/**
- * Trạng thái hiển thị của modal cảnh báo hết hạn gói (true = mở)
- */
-const show_modal = ref(false)
-
-/**
- * Danh sách tổ chức đã hết hạn (EXPIRED)
- */
-const expired_orgs = ref<{ id: string; name: string; endDate: string }[]>([])
-
-/**
- * Danh sách tổ chức sắp hết hạn (còn ≤ 30 ngày)
- */
-const expiring_orgs = ref<
-  { id: string; name: string; daysLeft: string; endDate: string }[]
->([])
-
-/**
- * Theo dõi thay đổi trong danh sách tổ chức (`orgStore.list_org`)
- * - Mỗi khi danh sách thay đổi, hệ thống sẽ:
- *   1️⃣ Xác định các tổ chức đã hết hạn (`EXPIRED`)
- *   2️⃣ Xác định các tổ chức sắp hết hạn trong 30 ngày (`EXPIRING`)
- *   3️⃣ Cập nhật 2 danh sách này vào `expired_orgs` và `expiring_orgs`
- *   4️⃣ Kiểm tra nếu cần hiển thị modal cảnh báo
- */
-watch(
-  /** Theo dõi danh sách tổ chức từ store */
-  () => orgStore.list_org,
-
-  /** Xử lý khi danh sách thay đổi */
-  newList => {
-    /** Nếu danh sách rỗng hoặc không hợp lệ → dừng */
-    if (!newList || newList.length === 0) return
-
-    /** Thời điểm hiện tại */
-    const NOW = dayjs()
-    /** Mốc 30 ngày tới (để xác định sắp hết hạn) */
-    const SOON_THRESHOLD = NOW.add(30, 'day')
-
-    /** Danh sách tổ chức đã hết hạn */
-    const EXPIRED: any[] = []
-    /** Danh sách tổ chức sắp hết hạn */
-    const EXPIRING: any[] = []
-
-    /** Duyệt từng tổ chức để phân loại */
-    for (const org of newList) {
-      /** Chuyển ngày hết hạn từ timestamp → dayjs */
-      const END_DATE = dayjs(Number(org.org_package?.org_end_date))
-
-      /** Bỏ qua nếu ngày hết hạn không hợp lệ */
-      if (!END_DATE.isValid()) continue
-
-      /** Trường hợp tổ chức đã hết hạn */
-      if (END_DATE.isBefore(NOW)) {
-        /** Lưu vào list đã hết hạn */
-        EXPIRED.push({
-          id: org.org_id,
-          name: org.org_info?.org_name,
-          endDate: END_DATE.format('DD/MM/YYYY'),
-        })
-      } else if (END_DATE.isBefore(SOON_THRESHOLD)) {
-        /** Trường hợp sắp hết hạn trong 30 ngày */
-        EXPIRING.push({
-          id: org.org_id,
-          name: org.org_info?.org_name,
-          daysLeft: END_DATE.diff(NOW, 'day'),
-          endDate: END_DATE.format('DD/MM/YYYY'),
-        })
-      }
-    }
-
-    /** Gán dữ liệu vào biến phản ứng */
-    expired_orgs.value = EXPIRED
-    expiring_orgs.value = EXPIRING
-
-    /**
-     * Kiểm tra điều kiện hiển thị modal:
-     * - Chỉ hiển thị 1 lần mỗi ngày
-     * - Chỉ hiển thị nếu có tổ chức đã/sắp hết hạn
-     */
-    const TODAY = dayjs().format('YYYY-MM-DD')
-    /** Thời gian đóng modal trong modal */
-    const LAST_SHOWN = localStorage.getItem('vip_modal_close_at')
-    /** Check nếu có thông tin gói hết hạn hoặc  */
-    if (LAST_SHOWN !== TODAY && (EXPIRED.length > 0 || EXPIRING.length > 0)) {
-      show_modal.value = true
-    }
-  },
-  { immediate: true, deep: true }
-)
-
-/**
- * Đóng modal và lưu lại thời điểm đã hiển thị hôm nay
- * → Đảm bảo modal không xuất hiện lại trong cùng một ngày
- */
-const closeModal = () => {
-  /** Hoom nay */
-  const TODAY = dayjs().format('YYYY-MM-DD')
-  /** đóng modal */
-  show_modal.value = false
-  /** Lưu vào localstorage */
-  localStorage.setItem('vip_modal_close_at', TODAY)
-}
-
-// cắm bong bóng chat vào trang
+/** cắm bong bóng chat vào trang */
 useEmbedChat()
-
+/** tính toán menu hiện tại */
 computed(() => selectPageStore.current_menu)
 
 onMounted(async () => {
@@ -352,10 +194,10 @@ onMounted(async () => {
    */
   getMeChatbotUser?.()
 
-  // kích hoạt tự động mở kết nối nền tảng nếu cần
+  /** kích hoạt tự động mở kết nối nền tảng nếu cần */
   triggerConnectPlatform()
 
-  // lấy toàn bộ dữ liệu tổ chức và trang khi component được mount
+  /** lấy toàn bộ dữ liệu tổ chức và trang khi component được mount */
   await getALlOrgAndPage()
 
   handleLoginWithoutPage()
@@ -363,13 +205,13 @@ onMounted(async () => {
 
 /**kích hoạt tự động mở kết nối nền tảng nếu cần */
 function triggerConnectPlatform() {
-  // nếu không có cờ thì thôi
+  /** nếu không có cờ thì thôi */
   if (!$route.query.connect_page) return
 
   /** cờ kiểm tra mở kết nối */
   const CONNECT_PAGE = $route.query.connect_page?.toString() || ''
 
-  // mở modal connect zalo
+  /** mở modal connect zalo */
   toggleModalConnectPage?.(CONNECT_PAGE)
 }
 
@@ -378,19 +220,19 @@ function handleLoginWithoutPage() {
   /** Cờ đăng nhập lưu trong session storage */
   const IS_LOGIN = $session_storage.getItem('is_login')
 
-  // nếu đã đăng nhập thì thôi
+  /** nếu đã đăng nhập thì thôi */
   if (IS_LOGIN) return
 
-  // nếu không có page nào thì gửi tin nhắn trigger
+  /** nếu không có page nào thì gửi tin nhắn trigger */
   if (size(pageStore.all_page_list)) return
 
-  // gửi tin nhắn trigger
+  /** gửi tin nhắn trigger */
   $trigger_event_ref.sendMessageLoginWithoutPage({
     id: chatbotUserStore.chatbot_user?._id,
     name: chatbotUserStore.chatbot_user?.full_name,
   })
 
-  // cờ đăng nhập lưu trong session storage
+  /** cờ đăng nhập lưu trong session storage */
   $session_storage.setItem('is_login', true)
 }
 </script>
