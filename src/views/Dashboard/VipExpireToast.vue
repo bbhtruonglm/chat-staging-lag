@@ -118,7 +118,7 @@
           >
             <a
               href="#"
-              @click.prevent="handleViewPackages"
+              @click.prevent="handleSwitchPackage"
               class="text-blue-600 font-medium text-sm flex items-center gap-2 hover:text-blue-700 transition-colors group"
             >
               {{ $t('Xem các gói') }}
@@ -193,7 +193,9 @@ const dont_show_again = ref(false)
 
 /** --- Constants --- */
 /** Ngưỡng ngày sắp hết hạn */
-const THRESHOLD_DAYS = 30
+const THRESHOLD_DAYS = 7
+/** Ngưỡng ngày hiển thị sau khi hết hạn */
+const EXPIRED_SHOW_DAYS = 14
 /** Key lưu trữ local storage */
 const STORAGE_KEY_DAILY = 'vip_toast_shown_at'
 
@@ -235,8 +237,8 @@ const computeDisplayList = orgs => {
     if (TYPE === 'FREE') {
       /** Số ngày từ khi bắt đầu */
       const DAYS_SINCE_START = NOW.diff(START, 'day')
-      /** Nếu mới hết hạn trong vòng 30 ngày */
-      if (DAYS_SINCE_START <= 30) {
+      /** Nếu mới hết hạn trong vòng 14 ngày */
+      if (DAYS_SINCE_START <= EXPIRED_SHOW_DAYS) {
         /** Đánh dấu hết hạn */
         is_expired = true
         /** Set text trạng thái */
@@ -262,6 +264,9 @@ const computeDisplayList = orgs => {
 
     /** Xử lý gói trả phí */
     if (END.isBefore(NOW)) {
+      /** Nếu đã hết hạn quá 14 ngày thì bỏ qua */
+      if (NOW.diff(END, 'day') > EXPIRED_SHOW_DAYS) continue
+
       /** Đánh dấu hết hạn */
       is_expired = true
       /** Set text trạng thái */
@@ -366,7 +371,7 @@ const handleExtend = item => {
     org_store.selected_org_id = item.org_id
   }
   /** Chuyển hướng kèm query action */
-  router.push({ path: '/dashboard/org/pay/info', query: { action: 'extend' } })
+  router.push({ path: '/dashboard/org/pay/info' })
   /** Đóng modal */
   handleClose()
 }
