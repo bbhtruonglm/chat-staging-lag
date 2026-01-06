@@ -14,12 +14,12 @@
     <Menu />
     <Layout>
       <template #left>
-        <LeftBar />
+        <LeftBar :is_loading="is_init_loading" />
       </template>
       <template #right>
         <div class="flex gap-2 h-full">
-          <CenterContent />
-          <RightBar />
+          <CenterContent :is_loading="should_show_skeleton" />
+          <RightBar :is_loading="should_show_skeleton" />
         </div>
       </template>
     </Layout>
@@ -68,7 +68,7 @@ import { initRequireData, useDropFile } from '@/views/composable'
 import { debounce, difference, intersection, keys, map, size } from 'lodash'
 import { storeToRefs } from 'pinia'
 import { container } from 'tsyringe'
-import { onMounted, onUnmounted, ref, toRef, watch } from 'vue'
+import { onMounted, onUnmounted, ref, toRef, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 
@@ -121,6 +121,19 @@ const ref_alert_reach_limit =
 
 /** state nội dung modal */
 const alert_state = ref<{ title?: string; description?: string }>({})
+
+/** cờ đang khởi tạo dữ liệu */
+const is_init_loading = ref(true)
+
+/** Có nên hiển thị skeleton loading cho center va right bar ko */
+const should_show_skeleton = computed(() => {
+  return (
+    is_init_loading.value ||
+    conversationStore.is_loading_list ||
+    (size(conversationStore.conversation_list) > 0 &&
+      !conversationStore.select_conversation)
+  )
+})
 
 watch(
   () => conversationStore.select_conversation,
@@ -658,52 +671,58 @@ class Main {
     if (!orgStore.selected_org_id)
       throw $t('v1.view.main.dashboard.chat.error.get_org_info')
 
-    /** dữ liệu các trang đang chọn */
-    // const PAGES_OLD = await new N4SerivceAppPage().getPageInfoToChat(
-    //   orgStore.selected_org_id,
-    //   SELECTED_PAGE_IDS,
-    //   true
-    // )
-    /** Khởi tạo dữ liệu trang */
-    let pages
-    /** Lấy dữ liệu trang */
     try {
-      pages = await new N4SerivceAppPage().getPageDetails(
-        orgStore.selected_org_id,
-        SELECTED_PAGE_IDS,
-        true
-      )
-    } catch (error) {
-      /** thông báo trang đã bị xóa */
-      alert_state.value = {
-        title: $t('v1.common.warning'),
-        description: $t('v1.view.main.dashboard.chat.error.page_deleted'),
+      /** dữ liệu các trang đang chọn */
+      // const PAGES_OLD = await new N4SerivceAppPage().getPageInfoToChat(
+      //   orgStore.selected_org_id,
+      //   SELECTED_PAGE_IDS,
+      //   true
+      // )
+
+      /** Khởi tạo dữ liệu trang */
+      let pages
+      /** Lấy dữ liệu trang */
+      try {
+        pages = await new N4SerivceAppPage().getPageDetails(
+          orgStore.selected_org_id,
+          SELECTED_PAGE_IDS,
+          true
+        )
+      } catch (error) {
+        /** thông báo trang đã bị xóa */
+        alert_state.value = {
+          title: $t('v1.common.warning'),
+          description: $t('v1.view.main.dashboard.chat.error.page_deleted'),
+        }
+        ref_alert_reach_quota.value?.toggleModal()
+        return
       }
-      ref_alert_reach_quota.value?.toggleModal()
-      return
+
+      /**  nếu không có dữ liệu trang nào thì thôi*/
+      if (!pages) throw $t('v1.view.main.dashboard.chat.error.get_page_info')
+
+      /**  lưu dữ liệu trang đã chọn*/
+      pageStore.selected_page_list_info = pages
+
+      /**  lưu dữ liệu nhân viên của các trang đã chọn*/
+      pageStore.selected_pages_staffs = User.getUsersInfo(pages)
+
+      /**  lưu lại các widget trên chợ, để map cta*/
+      pageStore.market_widgets = await new N5AppV1AppApp()
+        .readMarket()
+        .catch(() => undefined)
+
+      /**  khởi tạo kết nối socket lên server*/
+      $socket.connect(
+        $env.host.n3_socket,
+        keys(pageStore.selected_page_id_list),
+        chatbotUserStore.chatbot_user?.fb_staff_id || '',
+        handleSocketEvent
+      )
+    } finally {
+      // tắt loading initialization
+      is_init_loading.value = false
     }
-
-    /**  nếu không có dữ liệu trang nào thì thôi*/
-    if (!pages) throw $t('v1.view.main.dashboard.chat.error.get_page_info')
-
-    /**  lưu dữ liệu trang đã chọn*/
-    pageStore.selected_page_list_info = pages
-
-    /**  lưu dữ liệu nhân viên của các trang đã chọn*/
-    pageStore.selected_pages_staffs = User.getUsersInfo(pages)
-
-    /**  lưu lại các widget trên chợ, để map cta*/
-    pageStore.market_widgets = await new N5AppV1AppApp()
-      .readMarket()
-      .catch(() => undefined)
-
-    /**  khởi tạo kết nối socket lên server*/
-    $socket.connect(
-      $env.host.n3_socket,
-      keys(pageStore.selected_page_id_list),
-      chatbotUserStore.chatbot_user?.fb_staff_id || '',
-      handleSocketEvent
-    )
   }
 
   /** lấy danh sách trang của tổ chức hiện tại */
