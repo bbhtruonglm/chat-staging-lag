@@ -651,7 +651,6 @@ class CustomToast extends Toast implements IAlert {
 
 class Main {
   /**đọc dữ liệu của các page được chọn lưu lại */
-  @loading(toRef(commonStore, 'is_loading_full_screen'))
   /** nếu lỗi thì chuyển về trang chọn page */
   @error(new CustomToast())
   async getPageInfoToChat() {
