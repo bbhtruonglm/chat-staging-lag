@@ -788,8 +788,15 @@ class Main {
             // nếu có thì trả về không thì báo lỗi
             if (CONVERSATION) {
               resolve(CONVERSATION)
-            } else {
-              reject()
+            } 
+            // nếu không tìm thấy hội thoại nào thì init 1 hội thoại để gửi được tin nhắn
+            else {
+              // reject()
+              resolve({
+                fb_client_id: client_id.value,
+                fb_page_id: selected_page_id.value || '',
+                last_message_type: 'page'
+              })
             }
           }
         )
