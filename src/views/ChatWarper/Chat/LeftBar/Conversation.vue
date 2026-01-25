@@ -321,13 +321,13 @@ class Main {
 
   /**xử lý socket conversation */
   onRealtimeUpdateConversation({ detail }: CustomEvent) {
-    /** Nếu đang clear hoặc đang chuyển hội thoại thì bỏ qua socket update */
-    if (
-      conversationStore.is_clearing_conversation ||
-      conversationStore.is_switching_conversation
-    ) {
-      return
-    }
+    // /** Nếu đang clear hoặc đang chuyển hội thoại thì bỏ qua socket update */
+    // if (
+    //   conversationStore.is_clearing_conversation ||
+    //   conversationStore.is_switching_conversation
+    // ) {
+    //   return
+    // }// ????
 
     /** nếu không có dữ liệu thì thôi */
     if (!detail) return
