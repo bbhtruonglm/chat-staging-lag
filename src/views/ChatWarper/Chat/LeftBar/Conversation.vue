@@ -135,11 +135,11 @@ class Main {
    */
   constructor(
     private readonly API_CONVERSATION = container.resolve(
-      N4SerivceAppConversation
+      N4SerivceAppConversation,
     ),
     private readonly SERVICE_CALC_SPECIAL_PAGE_CONFIGS: ICalcSpecialPageConfigs = container.resolve(
-      CalcSpecialPageConfigs
-    )
+      CalcSpecialPageConfigs,
+    ),
   ) {}
 
   /**
@@ -213,7 +213,7 @@ class Main {
       /** thêm id cũ, tránh lỗi */
       if (chatbotUserStore.chatbot_user?.fb_staff_id)
         OVERWRITE_FILTER.staff_id?.push(
-          chatbotUserStore.chatbot_user?.fb_staff_id
+          chatbotUserStore.chatbot_user?.fb_staff_id,
         )
     }
 
@@ -231,7 +231,7 @@ class Main {
         },
         40,
         SORT,
-        after.value
+        after.value,
       )
     } catch (e) {
       throw e
@@ -297,7 +297,7 @@ class Main {
       /** thêm id cũ, tránh lỗi */
       if (chatbotUserStore.chatbot_user?.fb_staff_id)
         OVERWRITE_FILTER.staff_id?.push(
-          chatbotUserStore.chatbot_user?.fb_staff_id
+          chatbotUserStore.chatbot_user?.fb_staff_id,
         )
     }
 
@@ -334,6 +334,14 @@ class Main {
 
     /** nạp dữ liệu */
     let { conversation, event } = detail
+
+    // nếu page không được chọn thì thôi, hotfix lỗi bị nhảy dữ liệu từ data khác
+    if (
+      !pageStore.selected_page_list_info?.[conversation?.fb_page_id as string]
+        ?.page
+    )
+      return
+
     /**danh sách hội thoại */
     let conversation_list = conversationStore.conversation_list
 
@@ -490,14 +498,14 @@ class Main {
     set(
       conversationStore.select_conversation,
       ['staff_read', chatbotUserStore.chatbot_user?.user_id],
-      new Date().getTime()
+      new Date().getTime(),
     )
   }
   /**đọc danh sách hội thoại lần đầu tiên */
   async loadConversationFirstTime(
     is_first_time?: boolean,
     is_count_conversation?: boolean,
-    is_pick_first?: boolean
+    is_pick_first?: boolean,
   ) {
     // nếu có đếm hội thoại thì reset các giá trị
     if (is_count_conversation) {
@@ -576,7 +584,7 @@ class Main {
       conversationStore.conversation_list,
       (conversation, key) => {
         return data_key === key
-      }
+      },
     )
 
     /**dữ liệu hội thoại tìm được */
@@ -629,7 +637,7 @@ class Main {
 
               conversation = r?.conversation?.[data_key]
               cb()
-            }
+            },
           ),
         /** * thêm hội thoại vào danh sách và pick chọn */
         (cb: CbError) => {
@@ -662,16 +670,16 @@ class Main {
           setParamChat(
             $router,
             target_conversation?.fb_page_id,
-            target_conversation?.fb_client_id
+            target_conversation?.fb_client_id,
           )
         }
 
         selectConversation(
           target_conversation,
           /** nếu đang tìm kiếm thì không tự động select input chat nữa */
-          !!conversationStore.option_filter_page_data?.search
+          !!conversationStore.option_filter_page_data?.search,
         )
-      }
+      },
     )
   }
   /**load thêm hội thoại khi lăn chuột xuống cuối */
@@ -719,7 +727,7 @@ onMounted(() => {
   /** lắng nghe sự kiện socket */
   window.addEventListener(
     'chatbox_socket_conversation',
-    $main.onRealtimeUpdateConversation.bind($main)
+    $main.onRealtimeUpdateConversation.bind($main),
   )
 
   /** lưu thời gian render hiện tại */
@@ -736,7 +744,7 @@ onUnmounted(() => {
   /** xoá sự kiện socket */
   window.removeEventListener(
     'chatbox_socket_conversation',
-    $main.onRealtimeUpdateConversation.bind($main)
+    $main.onRealtimeUpdateConversation.bind($main),
   )
 
   /** xoá sự kiện focus vào tab */
@@ -749,19 +757,19 @@ watch(
   (new_val, old_val) => {
     $main.loadConversationFirstTime(true, true, true)
   },
-  { deep: true }
+  { deep: true },
 )
 
 /** lắng nghe thay đổi loại hội thoại */
 watch(
   () => conversationStore.option_filter_page_data?.conversation_type,
-  () => $main.loadConversationFirstTime(true, false, true)
+  () => $main.loadConversationFirstTime(true, false, true),
 )
 
 /** khi có data page được chọn thì tính toán danh sách conversation */
 watch(
   () => pageStore.selected_page_list_info,
-  () => $main.loadConversationFirstTime(true, true)
+  () => $main.loadConversationFirstTime(true, true),
 )
 /** khi thay đổi hội thoại, nếu hội thoại trước đó còn tin nhắn chưa đọc thì reset */
 watch(
@@ -797,9 +805,9 @@ watch(
       },
       (e, r) => {
         if (e) return toastError(e)
-      }
+      },
     )
-  }
+  },
 )
 
 defineExpose({

@@ -711,6 +711,8 @@ class Main {
         .readMarket()
         .catch(() => undefined)
 
+      console.log('-----------------khoiwr taoj socket len sv')
+
       /**  khởi tạo kết nối socket lên server*/
       $socket.connect(
         $env.host.n3_socket,

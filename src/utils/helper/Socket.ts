@@ -74,6 +74,7 @@ export class Socket {
 
     // nếu có lỗi xảy ra
     this.socket.onerror = () => {
+      console.log('-----------------socket error')
       this.socket?.close()
       // // loại bỏ vòng lặp tự động ping socket cũ
       // if (this.ping_interval_id) clearInterval(this.ping_interval_id)
@@ -124,5 +125,7 @@ export class Socket {
     // gắn cờ ngăn chặn kết nối mở lại
     this.is_force_close_socket = true
     this.socket?.close()
+
+    console.log('-----------------------close socket')
   }
 }
