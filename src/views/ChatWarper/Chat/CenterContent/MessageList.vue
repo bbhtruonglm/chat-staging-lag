@@ -30,7 +30,7 @@
       :id="messageStore.list_message_id"
       class="pt-14 pb-5 pl-2 pr-5 gap-1 flex flex-col h-full overflow-hidden overflow-y-auto bg-[#0015810f] rounded-b-xl"
     >
-      <div
+      <!-- <div
         v-if="is_loading && messageStore.list_message?.length"
         class="flex flex-col gap-4 pt-4 pb-2 pl-2 pr-5 transition-all"
       >
@@ -51,7 +51,7 @@
             ></div>
           </div>
         </div>
-      </div>
+      </div> -->
       <!-- <HeaderChat /> -->
       <div
         v-for="(message, index) of show_list_message"
