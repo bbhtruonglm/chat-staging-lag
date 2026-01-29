@@ -116,15 +116,15 @@ const $props = defineProps<{
 
 /**id trang */
 const page_id = computed(
-  () => conversationStore.select_conversation?.fb_page_id
+  () => conversationStore.select_conversation?.fb_page_id,
 )
 /**id khách */
 const client_id = computed(
-  () => conversationStore.select_conversation?.fb_client_id
+  () => conversationStore.select_conversation?.fb_client_id,
 )
 /**loại nền tảng */
 const platform_type = computed(
-  () => conversationStore.select_conversation?.platform_type
+  () => conversationStore.select_conversation?.platform_type,
 )
 /** Render tên page */
 const page_name = computed(() => {
@@ -155,18 +155,18 @@ watch(
     if (commonStore.is_show_mention) {
       commonStore.is_show_mention = false
     }
-  }
+  },
 )
 
 /**decorator xử lý khi phát sinh lỗi trả lời bình luận */
 const handleErrorReplyComment = error(
   container.resolve(ToastReplyComment),
-  messageStore.clearReplyComment
+  messageStore.clearReplyComment,
 )
 /**decorator xử lý khi đang loading trả lời bình luận */
 const handleLoadingReplyComment = loadingV2(
   messageStore,
-  'reply_comment.is_loading'
+  'reply_comment.is_loading',
 )
 
 class Main {
@@ -178,8 +178,8 @@ class Main {
     private readonly API_MESSAGE = container.resolve(N4SerivceAppMessage),
     private readonly SERVICE_INPUT = container.resolve(InputService),
     private readonly API_CONVERSATION = container.resolve(
-      N4SerivceAppConversation
-    )
+      N4SerivceAppConversation,
+    ),
   ) {}
 
   /**xử lý sự kiện tab */
@@ -193,7 +193,7 @@ class Main {
 
     /** ghi đè nội dung vào ô chat */
     this.SERVICE_INPUT.setInputText(
-      conversationStore.select_conversation?.ai_answer
+      conversationStore.select_conversation?.ai_answer,
     )
 
     /** xóa câu trả lời của ai */
@@ -212,7 +212,7 @@ class Main {
     set(
       conversationStore.conversation_list,
       [conversationStore.select_conversation?.data_key || '', 'ai_answer'],
-      ''
+      '',
     )
 
     /** xóa câu trả lời ai trên server */
@@ -351,7 +351,7 @@ class Main {
       (client_id: string, name: string) => {
         MEMBER_NAMES.push(name)
         console.log('🔍 Member in map:', name, '→', client_id)
-      }
+      },
     )
 
     console.log('🔍 Total members in map:', MEMBER_NAMES.length)
@@ -374,7 +374,8 @@ class Main {
 
         /** kiểm tra trùng lặp */
         const is_overlap = OCCUPIED_RANGES.some(
-          range => Math.max(INDEX, range.start) < Math.min(END_INDEX, range.end)
+          range =>
+            Math.max(INDEX, range.start) < Math.min(END_INDEX, range.end),
         )
 
         if (!is_overlap) {
@@ -387,7 +388,7 @@ class Main {
             'at',
             INDEX,
             'id:',
-            CLIENT_ID
+            CLIENT_ID,
           )
 
           if (CLIENT_ID) {
@@ -428,14 +429,14 @@ class Main {
       client_id,
       messageStore.reply_comment?.post_id,
       messageStore.reply_comment?.root_comment_id,
-      text
+      text,
     )
 
     /** gắn cờ là đã trả lời bí mật cho tin nhắn */
     set(
       messageStore.list_message,
       [messageStore.reply_comment?.message_index || 0, 'is_private_reply'],
-      true
+      true,
     )
 
     /** xoá dữ liệu trả lời */
@@ -455,7 +456,7 @@ class Main {
     const RES = await this.API_POST.sendComment(
       page_id,
       messageStore.reply_comment?.root_comment_id,
-      text
+      text,
     )
 
     /** nếu có lỗi thì throw ra */
@@ -507,9 +508,9 @@ class Main {
 
     /** Tìm tin nhắn đang được reply */
     const REPLY_MESSAGE = messageStore.list_message.find(
-      m => m.message_mid === messageStore.reply_message?.message_id
+      m => m.message_mid === messageStore.reply_message?.message_id,
     )
-    console.log(REPLY_MESSAGE, 'REPLY_MESSAGE')
+
     /** thêm vào danh sách tin nhắn tạm */
     messageStore.send_message_list.push({
       text,
@@ -526,7 +527,7 @@ class Main {
         client_id,
         text,
         messageStore.reply_message?.message_id || '',
-        PAGE?.org_id || ''
+        PAGE?.org_id || '',
       )
 
       /** nếu có lỗi thì throw ra */
@@ -554,7 +555,7 @@ class Main {
     page_id: string,
     client_id: string,
     text: string,
-    input: HTMLDivElement
+    input: HTMLDivElement,
   ) {
     /** tính toán mentions */
     const MENTIONS = this.calcMentions(page_id, text)
@@ -579,6 +580,12 @@ class Main {
       mentions: MENTIONS,
     })
 
+    // xóa tin nhắn tạm sau 3 giây không thành công
+    messageStore.timer_clear_send_message_list.set(
+      TEMP_ID,
+      setTimeout(() => messageStore.removeTempMessage(TEMP_ID), 3000),
+    )
+
     try {
       /** gửi tin nhắn bằng api chính thống */
       const MESSAGE_ID = await new Promise<string>((resolve, reject) =>
@@ -598,8 +605,8 @@ class Main {
 
             /** nếu có id tin nhắn thì trả về id */
             resolve(r?.message_id)
-          }
-        )
+          },
+        ),
       )
 
       /** cập nhật id tin nhắn thật vào tin nhắn tạm */
@@ -621,7 +628,7 @@ class Main {
         client_id,
         pageStore?.selected_page_list_info?.[page_id]?.page?.fb_page_token,
         conversationStore.select_conversation?.client_bio?.fb_uid,
-        text
+        text,
       )
 
       /** xoá tin nhắn tạm khỏi danh sách */
@@ -672,7 +679,7 @@ class Main {
                 next()
               })
             },
-            cb
+            cb,
           ),
         /** * gửi các hình ảnh đã được upload */
         (cb: CbError) => {
@@ -701,12 +708,12 @@ class Main {
                   fb_image_id: image.fb_image_id,
                   type: 'image',
                 }
-              })
+              }),
             )
 
             cb()
           } else
-          /** gửi chính thống */
+            /** gửi chính thống */
             eachOfLimit(
               IMAGE_LIST,
               20,
@@ -725,10 +732,10 @@ class Main {
                     file.is_done = true
 
                     next()
-                  }
+                  },
                 )
               },
-              cb
+              cb,
             )
         },
         /** * loop qua các file còn lại */
@@ -775,7 +782,7 @@ class Main {
                         if (e) return _cb('DONE')
 
                         _cb()
-                      }
+                      },
                     ),
                 ],
                 e => {
@@ -783,10 +790,10 @@ class Main {
                   file.is_done = true
 
                   next()
-                }
+                },
               )
             },
-            cb
+            cb,
           ),
       ],
       e => {
@@ -798,7 +805,7 @@ class Main {
           /** đã gửi xong */
           messageStore.is_send_file = false
         }, 500)
-      }
+      },
     )
   }
   /**gửi tập tin */
@@ -972,7 +979,7 @@ class Main {
     /** cắt file gửi thành 2 loại */
     const [IMAGE_LIST, FILE_LIST] = partition(
       messageStore.upload_file_list,
-      file => file.type === 'image'
+      file => file.type === 'image',
     )
 
     waterfall(
@@ -994,7 +1001,7 @@ class Main {
                 next()
               })
             },
-            cb
+            cb,
           ),
 
         /** Gửi ảnh sau khi upload xong */
@@ -1020,7 +1027,7 @@ class Main {
                 url: image.url as string,
                 fb_image_id: image.fb_image_id,
                 type: 'image',
-              }))
+              })),
             )
 
             cb()
@@ -1056,7 +1063,7 @@ class Main {
                   this.handleSendMessageError(e)
                 }
                 cb()
-              }
+              },
             )
           }
         },
@@ -1107,17 +1114,17 @@ class Main {
                         }
                         if (e) return _cb('DONE')
                         _cb()
-                      }
+                      },
                     ),
                 ],
                 () => {
                   file.is_loading = false
                   file.is_done = true
                   next()
-                }
+                },
               )
             },
-            cb
+            cb,
           ),
       ],
       () => {
@@ -1126,7 +1133,7 @@ class Main {
           messageStore.upload_file_list = []
           messageStore.is_send_file = false
         }, 500)
-      }
+      },
     )
   }
 
@@ -1136,8 +1143,8 @@ class Main {
     if (error?.error === -224)
       return toastError(
         $t(
-          'gói Zalo OA của bạn đã hết hạn, bạn cần phải gia hạn để hệ thống có quyền gửi tin nhắn'
-        )
+          'gói Zalo OA của bạn đã hết hạn, bạn cần phải gia hạn để hệ thống có quyền gửi tin nhắn',
+        ),
       )
 
     switch (get(error, 'error.code')) {
@@ -1180,7 +1187,7 @@ class Main {
       /**kết quả upload */
       const RES = await new N6StaticAppUploadFile(page_id.value).uploadTempFile(
         type,
-        source
+        source,
       )
 
       /** trả về kết quả upload */

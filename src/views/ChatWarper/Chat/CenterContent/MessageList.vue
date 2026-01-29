@@ -68,7 +68,7 @@
         <div
           :class="{
             'py-2': ['client', 'page', 'note', 'group'].includes(
-              message.message_type
+              message.message_type,
             ),
           }"
           class="flex gap-1 relative"
@@ -98,7 +98,7 @@
             <MessageItem
               v-if="
                 ['client', 'activity', 'page', 'note', 'group'].includes(
-                  message.message_type
+                  message.message_type,
                 ) && !message.ad_id
               "
               :message="message"
@@ -194,7 +194,7 @@ import { flow } from '@/service/helper/async'
 import { read_message } from '@/service/api/chatbox/n4-service'
 import { toastError } from '@/service/helper/alert'
 import { getPageInfo, scrollToBottomMessage } from '@/service/function'
-import { debounce, findLastIndex, remove, size } from 'lodash'
+import { debounce, findLastIndex, remove, size, sortedIndexBy } from 'lodash'
 
 import FullPost from '@/views/ChatWarper/Chat/CenterContent/MessageList/FullPost.vue'
 import Loading from '@/components/Loading.vue'
@@ -288,37 +288,38 @@ const show_list_message = computed(() =>
     })
     // Trả về true nếu có attachment hợp lệ
     return HAS_VALID_ATTACHMENT
-  })
+  }),
 )
 
 /**vị trí của tin nhắn cuối cùng nhân viên gửi */
 const last_client_message_index = computed(() =>
   findLastIndex(
     show_list_message.value,
-    m => m.message_type === 'page' && !!m.message_metadata
-  )
+    m => m.message_type === 'page' && !!m.message_metadata,
+  ),
 )
 
 // lắng nghe sự kiện từ socket khi component được tạo ra
 onMounted(() => {
-  // * reset danh sách tin nhắn lúc mới vào nếu không mở bằng modal
-  messageStore.list_message = []
+  resetMessage()
+  // // * reset danh sách tin nhắn lúc mới vào nếu không mở bằng modal
+  // messageStore.list_message = []
 
-  if (true) {
-    // * reset danh sách tin nhắn khi đổi khách hàng
-    messageStore.list_message = []
+  // if (true) {
+  //   // * reset danh sách tin nhắn khi đổi khách hàng
+  //   messageStore.list_message = []
 
-    // * reset danh sách tin nhắn chờ
-    messageStore.send_message_list = []
+  //   // * reset danh sách tin nhắn chờ
+  //   messageStore.send_message_list = []
 
-    // reset cờ đã load hết dữ liệu
-    is_done.value = false
+  //   // reset cờ đã load hết dữ liệu
+  //   is_done.value = false
 
-    // reset phân trang
-    skip.value = 0
+  //   // reset phân trang
+  //   skip.value = 0
 
-    getListMessage(true)
-  }
+  //   getListMessage(true)
+  // }
 
   // tin nhắn mới
   window.addEventListener('chatbox_socket_message', socketNewMessage)
@@ -335,29 +336,46 @@ onUnmounted(() => {
   // cập nhật tin nhắn
   window.removeEventListener(
     'chatbox_socket_update_message',
-    socketUpdateMssage
+    socketUpdateMssage,
   )
 })
 
 watch(
   () => select_conversation.value,
   (new_val, old_val) => {
-    // * reset danh sách tin nhắn khi đổi khách hàng
-    messageStore.list_message = []
+    resetMessage()
+    // // * reset danh sách tin nhắn khi đổi khách hàng
+    // messageStore.list_message = []
 
-    // * reset danh sách tin nhắn chờ
-    messageStore.send_message_list = []
+    // // * reset danh sách tin nhắn chờ
+    // messageStore.send_message_list = []
 
-    // reset cờ đã load hết dữ liệu
-    is_done.value = false
+    // // reset cờ đã load hết dữ liệu
+    // is_done.value = false
 
-    // reset phân trang
-    skip.value = 0
+    // // reset phân trang
+    // skip.value = 0
 
-    getListMessage(true)
-  }
+    // getListMessage(true)
+  },
 )
 
+/**làm mới dữ liệu nhắn tin */
+function resetMessage() {
+  // * reset danh sách tin nhắn khi đổi khách hàng
+  messageStore.list_message = []
+
+  // * reset danh sách tin nhắn chờ
+  messageStore.send_message_list = []
+
+  // reset cờ đã load hết dữ liệu
+  is_done.value = false
+
+  // reset phân trang
+  skip.value = 0
+
+  getListMessage(true)
+}
 /**có khoá truy cập của trang này không */
 function isLockPage(): boolean {
   // chỉ lock với gói free
@@ -383,6 +401,20 @@ function isLastPageMessage(message: MessageInfo, index: number) {
   // nếu là tin nhắn cuối cùng của nhân viên gửi
   return index === last_client_message_index.value
 }
+
+/**
+ * Chèn tin nhắn vào danh sách tin nhắn theo đúng thời gian
+ * - sử dụng binary search để tìm index cần chèn, tối ưu hiệu năng
+ * - chèn đúng vị trí, không ảnh hưởng đến thứ tự của danh sách
+ * - không loop cả mảng
+ */
+function insertMessageSorted(list_message: MessageInfo[], msg: MessageInfo) {
+  /**binary search index cần chèn dựa trên field time */
+  const INDEX = sortedIndexBy(list_message, msg, 'createdAt')
+
+  // Chèn đúng vị trí
+  list_message.splice(INDEX, 0, msg)
+}
 /**xử lý socket tin nhắn mới */
 function socketNewMessage({ detail }: CustomEvent) {
   // nếu không có dữ liệu thì thôi
@@ -404,7 +436,7 @@ function socketNewMessage({ detail }: CustomEvent) {
           type: 'CLIENT_MESSAGE',
           payload: { message: detail?.message_text },
         },
-        '*'
+        '*',
       )
     })
   }
@@ -424,16 +456,40 @@ function socketNewMessage({ detail }: CustomEvent) {
   const IS_BOTTOM = SCROLL_POSITION === LIST_MESSAGE?.scrollHeight
 
   // thêm tin nhắn vào danh sách
-  messageStore.list_message.push(detail)
+  insertMessageSorted(messageStore.list_message, detail)
+  // messageStore.list_message.push(detail)
 
   // xử lý khi gặp trường hợp phát hiện tin nhắn chờ
-  if (detail?.message_mid)
-    remove(
-      messageStore.send_message_list,
-      message =>
+  if (detail?.message_mid && messageStore.send_message_list?.length) {
+    // xóa tin nhắn tạm
+    remove(messageStore.send_message_list, message => {
+      /**có phải tin nhắn tạm cần xóa không */
+      const IS_MATCH =
         message.message_id === detail?.message_mid ||
         (message.replay_mid && message.replay_mid === detail?.replay_mid)
-    )
+
+      // nếu tìm thấy tin nhắn tạm cần xóa
+      if (IS_MATCH) {
+        /**lấy temp_id của tin nhắn */
+        const TEMP_ID = message?.temp_id
+
+        /**lấy timer clear tin nhắn tạm */
+        const TIMER = messageStore.timer_clear_send_message_list.get(TEMP_ID)
+
+        // nếu có timer clear tin nhắn tạm
+        if (TIMER) {
+          // xóa timer clear tin nhắn tạm, vì không cần nữa
+          clearTimeout(TIMER)
+
+          // xóa biến lưu id của timer clear tin nhắn tạm
+          messageStore.timer_clear_send_message_list.delete(TEMP_ID)
+        }
+      }
+
+      // trả về kết quả
+      return IS_MATCH
+    })
+  }
 
   // nếu đang ở vị trí bottom thì dùng scrollToBottomMessage
   if (IS_BOTTOM) scrollToBottomMessage(messageStore.list_message_id)
@@ -468,7 +524,7 @@ function onScrollMessage($event: Event) {
 /** hàm debounce load dữ liệu tin nhắn */
 const debounceLoadMoreMessage = debounce(
   $event => loadMoreMessage($event as UIEvent),
-  300
+  300,
 )
 
 /**ẩn hiện nút về bottom */
@@ -529,7 +585,7 @@ function getListMessage(is_scroll?: boolean) {
 
         /** thẻ div chứa danh sách tin nhắn */
         const LIST_MESSAGE = document.getElementById(
-          messageStore.list_message_id
+          messageStore.list_message_id,
         )
 
         /** nếu có thì thôi */
@@ -549,7 +605,7 @@ function getListMessage(is_scroll?: boolean) {
         nextTick(() => {
           /** lấy div chưa danh sách tin nhắn */
           const LIST_MESSAGE = document.getElementById(
-            messageStore.list_message_id
+            messageStore.list_message_id,
           )
 
           /** nếu không có thì thôi */
@@ -573,7 +629,7 @@ function getListMessage(is_scroll?: boolean) {
 
         setTimeout(
           () => scrollToBottomMessage(messageStore.list_message_id),
-          500
+          500,
         )
       }
 
@@ -601,7 +657,7 @@ function getListMessage(is_scroll?: boolean) {
           is_loading.value = false
         }, 300)
       }
-    }
+    },
   )
 }
 /**
@@ -648,7 +704,7 @@ function visibleLastStaffReadAvatar(staff_id: string) {
   function doVisibleAvatar(staff_id: string) {
     /**toàn bộ các div avatar */
     const LIST_AVATAR: HTMLElement[] = Array.from(
-      document.querySelectorAll(`.message-staff-read-${staff_id}`)
+      document.querySelectorAll(`.message-staff-read-${staff_id}`),
     )
 
     /** lặp qua toàn bộ các div */
@@ -693,7 +749,7 @@ const tryLoadUntilScrollable = (cb: CbError) => {
       nextTick(() => {
         /** lấy div chưa danh sách tin nhắn */
         const LIST_MESSAGE = document.getElementById(
-          messageStore.list_message_id
+          messageStore.list_message_id,
         )
 
         /** nếu không có thì thôi */
@@ -711,7 +767,7 @@ const tryLoadUntilScrollable = (cb: CbError) => {
           cb()
         }
       })
-    }
+    },
   )
 }
 </script>

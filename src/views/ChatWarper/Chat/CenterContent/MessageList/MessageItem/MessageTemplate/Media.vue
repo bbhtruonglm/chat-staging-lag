@@ -90,7 +90,7 @@ const $props = withDefaults(
     /**dữ liệu của tin nhắn */
     message: MessageInfo
   }>(),
-  {}
+  {},
 )
 
 const $cdn = SingletonCdn.getInst()
@@ -104,15 +104,19 @@ const platform_type = computed(
   /** ưu tiên platform type của tin nhắn, nếu không có thì fallback platform type của hội thoại */
   () =>
     $props.message?.platform_type ||
-    conversationStore.select_conversation?.platform_type
+    conversationStore.select_conversation?.platform_type,
 )
 
 /**có sử dụng cnd mới không */
 function isUseNewCdn() {
   // các nền tảng sử dụng cdn mới
-  return ['FB_MESS', 'WEBSITE', 'FB_INSTAGRAM', 'TIKTOK'].includes(
-    platform_type.value || ''
-  )
+  return [
+    'FB_MESS',
+    'WEBSITE',
+    'FB_INSTAGRAM',
+    'TIKTOK',
+    'ZALO_PERSONAL',
+  ].includes(platform_type.value || '')
 }
 /**lấy tên của file */
 function getFileName(url: string) {
@@ -138,7 +142,7 @@ function initSize() {
     247,
     160,
     $props.attachment_size?.width,
-    $props.attachment_size?.height
+    $props.attachment_size?.height,
   ).toCss()
 }
 /**đọc dữ liệu mới của tập tin */
@@ -165,6 +169,9 @@ function getCdnUrl(): string | undefined {
 
   if (platform_type.value === 'TIKTOK')
     return $cdn.tiktokMessageMedia($props.message?.fb_page_id, TARGET_ID, 0)
+
+  if (platform_type.value === 'ZALO_PERSONAL')
+    return $cdn.zlpMessageMedia($props.message?.fb_page_id, TARGET_ID, 0)
 
   return $cdn.fbMessageMedia($props.message?.fb_page_id, TARGET_ID, 0)
 }
