@@ -580,11 +580,11 @@ class Main {
       mentions: MENTIONS,
     })
 
-    // xóa tin nhắn tạm sau 3 giây không thành công
-    messageStore.timer_clear_send_message_list.set(
-      TEMP_ID,
-      setTimeout(() => messageStore.removeTempMessage(TEMP_ID), 3000),
-    )
+    // // xóa tin nhắn tạm sau 3 giây không thành công
+    // messageStore.timer_clear_send_message_list.set(
+    //   TEMP_ID,
+    //   setTimeout(() => messageStore.removeTempMessage(TEMP_ID), 3000),
+    // )
 
     try {
       /** gửi tin nhắn bằng api chính thống */

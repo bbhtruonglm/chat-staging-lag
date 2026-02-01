@@ -469,22 +469,22 @@ function socketNewMessage({ detail }: CustomEvent) {
         (message.replay_mid && message.replay_mid === detail?.replay_mid)
 
       // nếu tìm thấy tin nhắn tạm cần xóa
-      if (IS_MATCH) {
+      // if (IS_MATCH) {
         /**lấy temp_id của tin nhắn */
         const TEMP_ID = message?.temp_id
 
         /**lấy timer clear tin nhắn tạm */
-        const TIMER = messageStore.timer_clear_send_message_list.get(TEMP_ID)
+        // const TIMER = messageStore.timer_clear_send_message_list.get(TEMP_ID)
 
-        // nếu có timer clear tin nhắn tạm
-        if (TIMER) {
-          // xóa timer clear tin nhắn tạm, vì không cần nữa
-          clearTimeout(TIMER)
+        // // nếu có timer clear tin nhắn tạm
+        // if (TIMER) {
+        //   // xóa timer clear tin nhắn tạm, vì không cần nữa
+        //   clearTimeout(TIMER)
 
-          // xóa biến lưu id của timer clear tin nhắn tạm
-          messageStore.timer_clear_send_message_list.delete(TEMP_ID)
-        }
-      }
+        //   // xóa biến lưu id của timer clear tin nhắn tạm
+        //   messageStore.timer_clear_send_message_list.delete(TEMP_ID)
+        // }
+      // }
 
       // trả về kết quả
       return IS_MATCH
