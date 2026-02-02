@@ -43,8 +43,8 @@ class Main {
    */
   constructor(
     private readonly SERVICE_QUERY_STRING: IQueryString = container.resolve(
-      QueryString
-    )
+      QueryString,
+    ),
   ) {}
 
   /**lưu lại ref được truyền ở param */
@@ -54,7 +54,7 @@ class Main {
       this.SERVICE_QUERY_STRING.get('rf') ||
       this.SERVICE_QUERY_STRING.get('ref')
 
-    // nếu không có ref thì thôi
+    // nếu không có ref thì  thôi
     if (!REF) return
 
     // lưu ref vào local storage
