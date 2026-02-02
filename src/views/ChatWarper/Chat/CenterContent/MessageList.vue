@@ -226,6 +226,8 @@ import type {
 import type { CbError } from '@/service/interface/function'
 import type { DebouncedFunc } from 'lodash'
 import type { ConversationInfo } from '@/service/interface/app/conversation'
+import { listenerEventBus } from '@/event'
+import type { Handler } from 'mitt'
 
 /**dữ liệu từ socket */
 interface CustomEvent extends Event {
@@ -322,23 +324,32 @@ onMounted(() => {
   // }
 
   // tin nhắn mới
-  window.addEventListener('chatbox_socket_message', socketNewMessage)
+  // window.addEventListener('chatbox_socket_message', socketNewMessage)
 
   // cập nhật tin nhắn
-  window.addEventListener('chatbox_socket_update_message', socketUpdateMssage)
+  // window.addEventListener('chatbox_socket_update_message', socketUpdateMssage)
 })
 
 // hủy lắng nghe sự kiện từ socket khi component bị hủy
-onUnmounted(() => {
-  // tin nhắn mới
-  window.removeEventListener('chatbox_socket_message', socketNewMessage)
+// onUnmounted(() => {
+//   // tin nhắn mới
+//   // window.removeEventListener('chatbox_socket_message', socketNewMessage)
 
-  // cập nhật tin nhắn
-  window.removeEventListener(
-    'chatbox_socket_update_message',
-    socketUpdateMssage,
-  )
-})
+//   // cập nhật tin nhắn
+//   // window.removeEventListener(
+//   //   'chatbox_socket_update_message',
+//   //   socketUpdateMssage,
+//   // )
+// })
+
+// lắng nghe sự kiện tin nhắn mới, tạm thời ép kiểu
+listenerEventBus('chatbox_socket_message', socketNewMessage as Handler<unknown>)
+
+// lắng nghe sự kiện cập nhật tin nhắn, tạm thời ép kiểu
+listenerEventBus(
+  'chatbox_socket_update_message',
+  socketUpdateMssage as Handler<unknown>,
+)
 
 watch(
   () => select_conversation.value,
@@ -470,20 +481,20 @@ function socketNewMessage({ detail }: CustomEvent) {
 
       // nếu tìm thấy tin nhắn tạm cần xóa
       // if (IS_MATCH) {
-        /**lấy temp_id của tin nhắn */
-        const TEMP_ID = message?.temp_id
+      /**lấy temp_id của tin nhắn */
+      const TEMP_ID = message?.temp_id
 
-        /**lấy timer clear tin nhắn tạm */
-        // const TIMER = messageStore.timer_clear_send_message_list.get(TEMP_ID)
+      /**lấy timer clear tin nhắn tạm */
+      // const TIMER = messageStore.timer_clear_send_message_list.get(TEMP_ID)
 
-        // // nếu có timer clear tin nhắn tạm
-        // if (TIMER) {
-        //   // xóa timer clear tin nhắn tạm, vì không cần nữa
-        //   clearTimeout(TIMER)
+      // // nếu có timer clear tin nhắn tạm
+      // if (TIMER) {
+      //   // xóa timer clear tin nhắn tạm, vì không cần nữa
+      //   clearTimeout(TIMER)
 
-        //   // xóa biến lưu id của timer clear tin nhắn tạm
-        //   messageStore.timer_clear_send_message_list.delete(TEMP_ID)
-        // }
+      //   // xóa biến lưu id của timer clear tin nhắn tạm
+      //   messageStore.timer_clear_send_message_list.delete(TEMP_ID)
+      // }
       // }
 
       // trả về kết quả

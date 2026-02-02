@@ -75,6 +75,7 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { RecycleScroller } from 'vue-virtual-scroller'
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
+import { listenerEventBus } from '@/event'
 
 import Loading from '@/components/Loading.vue'
 import ConversationItem from '@/views/ChatWarper/Chat/LeftBar/Conversation/ConversationItem.vue'
@@ -92,6 +93,7 @@ import {
   CalcSpecialPageConfigs,
   type ICalcSpecialPageConfigs,
 } from '@/utils/helper/Conversation/CalcSpecialPageConfigs'
+import type { Handler } from 'mitt'
 
 /**dữ liệu từ socket */
 interface CustomEvent extends Event {
@@ -725,10 +727,10 @@ onMounted(() => {
   conversationStore.is_loading_list = true
 
   /** lắng nghe sự kiện socket */
-  window.addEventListener(
-    'chatbox_socket_conversation',
-    $main.onRealtimeUpdateConversation.bind($main),
-  )
+  // window.addEventListener(
+  //   'chatbox_socket_conversation',
+  //   $main.onRealtimeUpdateConversation.bind($main),
+  // )
 
   /** lưu thời gian render hiện tại */
   mounted_time.value = new Date()
@@ -742,14 +744,20 @@ onUnmounted(() => {
   conversationStore.conversation_list = {}
 
   /** xoá sự kiện socket */
-  window.removeEventListener(
-    'chatbox_socket_conversation',
-    $main.onRealtimeUpdateConversation.bind($main),
-  )
+  // window.removeEventListener(
+  //   'chatbox_socket_conversation',
+  //   $main.onRealtimeUpdateConversation.bind($main),
+  // )
 
   /** xoá sự kiện focus vào tab */
   window.removeEventListener('focus', $main.autoRefreshPage.bind($main))
 })
+
+// lắng nghe sự kiện socket hội thoại, tạm thời ép kiểu, sau này ok sẽ sửa lại
+listenerEventBus(
+  'chatbox_socket_conversation',
+  $main.onRealtimeUpdateConversation.bind($main) as Handler<unknown>,
+)
 
 /** khi thay đổi giá trị lọc tin nhắn(trừ field conversation_type) thì load lại dữ liệu */
 watch(

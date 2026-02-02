@@ -71,6 +71,7 @@ import { container } from 'tsyringe'
 import { onMounted, onUnmounted, ref, toRef, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { dispatchEventBus } from '@/event'
 
 import AlertAccountLimitReached from '@/components/AlertModal/AlertAccountLimitReached.vue'
 
@@ -137,7 +138,7 @@ const should_show_skeleton = computed(() => {
 
 watch(
   () => conversationStore.select_conversation,
-  (new_val, old_val) => getTokenOfWidget(new_val, old_val)
+  (new_val, old_val) => getTokenOfWidget(new_val, old_val),
 )
 
 onMounted(() => {
@@ -185,7 +186,7 @@ watch(
       ref_alert_reach_limit.value?.openModal()
     }
   },
-  { immediate: true }
+  { immediate: true },
 )
 
 /**chuyển đến trang dashboard */
@@ -239,7 +240,7 @@ function initExtensionLogic() {
           conversationStore.select_conversation?.fb_client_id,
           pageStore?.selected_page_list_info?.[
             conversationStore.select_conversation?.fb_page_id
-          ]?.page?.fb_page_token
+          ]?.page?.fb_page_token,
         )
     }
 
@@ -299,7 +300,7 @@ function initExtensionLogic() {
           fb_uid: r?.id,
           fb_info: r?.info,
         },
-        (e, r) => {}
+        (e, r) => {},
       )
     }
   })
@@ -307,7 +308,7 @@ function initExtensionLogic() {
 /**khởi tạo token cho widget */
 function getTokenOfWidget(
   new_val?: ConversationInfo,
-  old_val?: ConversationInfo
+  old_val?: ConversationInfo,
 ) {
   /**id trang hiện tại được chọn */
   const PAGE_ID = new_val?.fb_page_id
@@ -338,12 +339,12 @@ function getTokenOfWidget(
       payload: {
         fb_client_id: conversationStore.select_conversation?.fb_client_id,
         page_name: getPageInfo(
-          conversationStore.select_conversation?.fb_page_id
+          conversationStore.select_conversation?.fb_page_id,
         )?.name,
         label_data: map(
-          pageStore.selected_page_list_info?.[PAGE_ID]?.label_list
+          pageStore.selected_page_list_info?.[PAGE_ID]?.label_list,
         )?.filter(label =>
-          conversationStore.select_conversation?.label_id?.includes(label?._id)
+          conversationStore.select_conversation?.label_id?.includes(label?._id),
         ),
         current_staff_id: chatbotUserStore.chatbot_user?.fb_staff_id,
         current_staff_name: chatbotUserStore.chatbot_user?.full_name,
@@ -359,14 +360,16 @@ function getTokenOfWidget(
         old_page_id: OLD_PAGE_ID,
         data: r,
       }
-    }
+    },
   )
 }
-/**giảm tải việc làm mới thời gian liên tục */
-const debounceRefreshConversationTime = debounce(() => {
-  /** thông báo cho component cập nhật lại thời gian */
-  window.dispatchEvent(new CustomEvent('chatbox_conversation_refresh_time'))
-}, 1000 * 5)
+// /**giảm tải việc làm mới thời gian liên tục */
+// const debounceRefreshConversationTime = debounce(() => {
+//   // dispatchEventBus('chatbox_conversation_refresh_time', {})
+
+//   /** thông báo cho component cập nhật lại thời gian */
+//   // window.dispatchEvent(new CustomEvent('chatbox_conversation_refresh_time'))
+// }, 1000 * 5)
 
 /** hàm xử lý sự kiện nhận được từ socket */
 function handleSocketEvent(socket_data: {
@@ -387,42 +390,59 @@ function handleSocketEvent(socket_data: {
     socket_data
 
   /** gửi thông điệp đến component xử lý danh sách hội thoại */
-  if (validateConversation(conversation, message))
-    window.dispatchEvent(
-      new CustomEvent('chatbox_socket_conversation', {
-        detail: {
-          conversation,
-          event,
-        },
-      })
-    )
+  if (validateConversation(conversation, message)) {
+    dispatchEventBus('chatbox_socket_conversation', {
+      detail: {
+        conversation,
+        event,
+      },
+    })
+    // window.dispatchEvent(
+    //   new CustomEvent('chatbox_socket_conversation', {
+    //     detail: {
+    //       conversation,
+    //       event,
+    //     },
+    //   }),
+    // )
+  }
 
   /** gửi thông điệp đến component xử lý hiển thị danh sách tin nhắn */
   if (size(message)) {
+    dispatchEventBus('chatbox_socket_message', { detail: message })
     /** socket tin nhắn mới cho các component */
-    window.dispatchEvent(
-      new CustomEvent('chatbox_socket_message', { detail: message })
-    )
+    // window.dispatchEvent(
+    //   new CustomEvent('chatbox_socket_message', { detail: message }),
+    // )
 
     /** render lại thời gian của hội thoại */
-    debounceRefreshConversationTime()
+    // debounceRefreshConversationTime()
   }
 
   /** gửi thông điệp cập nhật tin nhắn đã có */
-  if (size(update_message))
-    window.dispatchEvent(
-      new CustomEvent('chatbox_socket_update_message', {
-        detail: update_message,
-      })
-    )
+  if (size(update_message)) {
+    dispatchEventBus('chatbox_socket_update_message', {
+      detail: update_message,
+    })
+    // window.dispatchEvent(
+    //   new CustomEvent('chatbox_socket_update_message', {
+    //     detail: update_message,
+    //   }),
+    // )
+  }
 
   /** gửi thông điệp cập nhật comment */
-  if (size(update_comment))
-    window.dispatchEvent(
-      new CustomEvent('chatbox_socket_update_comment', {
-        detail: update_comment,
-      })
-    )
+  if (size(update_comment)) {
+    dispatchEventBus('chatbox_socket_update_comment', {
+      detail: update_comment,
+    })
+
+    // window.dispatchEvent(
+    //   new CustomEvent('chatbox_socket_update_comment', {
+    //     detail: update_comment,
+    //   }),
+    // )
+  }
 
   /** thông báo cho người dùng nếu là tin nhắn của khách hàng gửi cho page */
   if (message?.message_type === 'client') triggerAlert(conversation)
@@ -499,7 +519,7 @@ function checkAllowNoti() {
 /**kiểm tra hội thoại có thoả mãn diều kiện lọc để được xuất hiện không */
 function validateConversation(
   conversation?: ConversationInfo,
-  message?: MessageInfo
+  message?: MessageInfo,
 ) {
   /** nêu không có dữ liệu hội thoại thì chặn */
   if (!conversation || !size(conversation)) return
@@ -537,15 +557,15 @@ function validateConversation(
     conversationStore.option_filter_page_data.search &&
     (!conversation.client_name ||
       !new RegExp(conversationStore.option_filter_page_data.search, 'i').test(
-        conversation.client_name
+        conversation.client_name,
       )) &&
     (!conversation.client_phone ||
       !new RegExp(conversationStore.option_filter_page_data.search, 'i').test(
-        conversation.client_phone
+        conversation.client_phone,
       )) &&
     (!conversation.client_email ||
       !new RegExp(conversationStore.option_filter_page_data.search, 'i').test(
-        conversation.client_email
+        conversation.client_email,
       ))
   )
     return
@@ -581,7 +601,7 @@ function validateConversation(
     conversationStore.option_filter_page_data.staff_id &&
     (!conversation.fb_staff_id ||
       !conversationStore.option_filter_page_data.staff_id.includes(
-        conversation.fb_staff_id
+        conversation.fb_staff_id,
       ))
   )
     return
@@ -592,7 +612,7 @@ function validateConversation(
     !conversationStore.option_filter_page_data.label_and &&
     !intersection(
       conversationStore.option_filter_page_data.label_id,
-      conversation.label_id
+      conversation.label_id,
     ).length
   )
     return
@@ -605,7 +625,7 @@ function validateConversation(
       !conversation.label_id.length ||
       difference(
         conversationStore.option_filter_page_data.label_id,
-        conversation.label_id
+        conversation.label_id,
       ).length)
   )
     return
@@ -615,7 +635,7 @@ function validateConversation(
     conversationStore.option_filter_page_data.not_label_id &&
     intersection(
       conversationStore.option_filter_page_data.not_label_id,
-      conversation.label_id
+      conversation.label_id,
     ).length
   )
     return
@@ -685,7 +705,7 @@ class Main {
         pages = await new N4SerivceAppPage().getPageDetails(
           orgStore.selected_org_id,
           SELECTED_PAGE_IDS,
-          true
+          true,
         )
       } catch (error) {
         /** thông báo trang đã bị xóa */
@@ -718,7 +738,7 @@ class Main {
         $env.host.n3_socket,
         keys(pageStore.selected_page_id_list),
         chatbotUserStore.chatbot_user?.fb_staff_id || '',
-        handleSocketEvent
+        handleSocketEvent,
       )
     } finally {
       // tắt loading initialization
@@ -745,7 +765,7 @@ class Main {
   markOrgHaveZalo(oss: OwnerShipInfo[]) {
     /**lọc ra các trang zalo cá nhân */
     pageStore.zlp_oss = oss.filter(
-      os => os?.page_info?.type === 'ZALO_PERSONAL'
+      os => os?.page_info?.type === 'ZALO_PERSONAL',
     )
   }
 }
